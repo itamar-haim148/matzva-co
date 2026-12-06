@@ -33,6 +33,8 @@ export default function ArticlesIndex() {
           {articles.length === 0 ? (
             <p>מאמרים יתווספו בקרוב.</p>
           ) : (
+            <>
+            <h2 className="visually-hidden">כל המאמרים</h2>
             <div className={c.cardGrid}>
               {articles.map((a) => (
                 <Link
@@ -48,6 +50,7 @@ export default function ArticlesIndex() {
                 </Link>
               ))}
             </div>
+            </>
           )}
         </section>
       </div>

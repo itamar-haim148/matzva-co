@@ -29,6 +29,7 @@ export default function ServicesIndex() {
           </p>
         </header>
         <section style={{ paddingBlock: "16px 32px" }}>
+          <h2 className="visually-hidden">רשימת סוגי המצבות</h2>
           <div className={c.cardGrid}>
             {services.map((s) => (
               <Link key={s.slug} href={`/services/${s.slug}`} className={c.card}>

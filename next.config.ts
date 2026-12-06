@@ -19,8 +19,30 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Don't advertise the framework.
   poweredByHeader: false,
+  // Inline the (small) CSS into the HTML: removes the render-blocking stylesheet round trips.
+  experimental: { inlineCss: true },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        // Agent discovery files live in app/well-known (dot-folders are not routable).
+        { source: "/.well-known/:path*", destination: "/well-known/:path*" },
+        // Markdown twins of every page.
+        { source: "/auth.md", destination: "/auth-md" },
+        { source: "/index.md", destination: "/md" },
+        { source: "/:path((?!_next/|api/|md/|\\.well-known/|well-known/|auth\\.md$).+)\\.md", destination: "/md/:path" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/:p(mcp|a2a|oauth/token|agent/identity|agent/identity/claim)",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+    ];
   },
 };
 

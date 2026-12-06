@@ -10,6 +10,15 @@ export function localBusiness() {
     description: site.shortDescription,
     url: site.domain,
     telephone: site.phone.tel,
+    contactPoint: [
+      {
+        "@type": "ContactPoint",
+        contactType: "customer service",
+        telephone: site.phone.tel,
+        areaServed: "IL",
+        availableLanguage: ["he"],
+      },
+    ],
     image: `${site.domain}/og.svg`,
     address: {
       "@type": "PostalAddress",

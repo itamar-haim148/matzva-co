@@ -85,9 +85,15 @@
   cursor: progress;
 }
 .hp {
+  /* Off-screen honeypot. Clipped in place (not left:-9999px, which in RTL widens
+     the scrollable area and breaks the mobile viewport). */
   position: absolute;
-  left: -9999px;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   width: 1px;
   height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   opacity: 0;
+  pointer-events: none;
 }

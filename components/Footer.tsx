@@ -75,6 +75,11 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/about" className={styles.link}>
+                אודות
+              </Link>
+            </li>
+            <li>
               <Link href="/contact" className={styles.link}>
                 צור קשר
               </Link>
@@ -87,6 +92,11 @@ export default function Footer() {
             <li>
               <Link href="/terms" className={styles.link}>
                 תקנון ופרטיות
+              </Link>
+            </li>
+            <li>
+              <Link href="/developers" className={styles.link}>
+                API למפתחים
               </Link>
             </li>
             {HETER_OUTSIDE && (

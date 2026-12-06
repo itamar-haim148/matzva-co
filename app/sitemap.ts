@@ -16,6 +16,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/pricing",
     "/articles",
     "/contact",
+    "/about",
+    "/developers",
     "/accessibility",
     "/terms",
   ].map((p) => ({

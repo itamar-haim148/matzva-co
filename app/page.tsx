@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { preload } from "react-dom";
 import styles from "./page.module.css";
 import { site, telLink, whatsappLink } from "@/site.config";
 import { services, serviceImage } from "@/data/services";
@@ -55,6 +56,9 @@ const values = [
 ];
 
 export default function Home() {
+  // Hero background (CSS) is the LCP element: let the browser fetch it with the HTML.
+  preload("/images/hero-mobile.webp", { as: "image", fetchPriority: "high", type: "image/webp", media: "(max-width: 900px)" });
+  preload("/images/gallery/matzeva-8.webp", { as: "image", fetchPriority: "high", type: "image/webp", media: "(min-width: 901px)" });
   return (
     <>
       {/* ABOVE THE FOLD */}

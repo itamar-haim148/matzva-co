@@ -9,6 +9,7 @@ import Analytics from "@/components/Analytics";
 import SiteWide from "@/components/SiteWide";
 import { ShabbatGate } from "@/components/ShabbatGate";
 import { GATE_BUILD_ENABLED, prepaintScript } from "@/lib/shabbat";
+import { SEARCH_DOCS, SEARCH_INSTRUCTIONS, searchEndpoint } from "@/lib/search";
 
 const heebo = Heebo({
   subsets: ["hebrew", "latin"],
@@ -34,6 +35,13 @@ export const metadata: Metadata = {
     images: [{ url: "/og.svg", width: 1200, height: 630, alt: site.brand }],
   },
   robots: { index: true, follow: true },
+  // Search for Agents advertisement (see /.well-known/search).
+  other: {
+    "agent:instructions": SEARCH_INSTRUCTIONS,
+    "agent:endpoint": searchEndpoint(),
+    "agent:method": "GET",
+    "agent:documentation": SEARCH_DOCS,
+  },
 };
 
 export const viewport: Viewport = {
@@ -64,6 +72,7 @@ export default function RootLayout({
         <SiteWide />
         <Footer />
         <FloatingCTA />
+        <script src="/webmcp.js" defer />
       </body>
     </html>
   );

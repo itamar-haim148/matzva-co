@@ -29,6 +29,7 @@ export default function AreasIndex() {
           </p>
         </header>
         <section style={{ paddingBlock: "16px 48px" }}>
+          <h2 className="visually-hidden">רשימת יישובים</h2>
           <div className={c.cardGrid}>
             {cities.map((ct) => (
               <Link
