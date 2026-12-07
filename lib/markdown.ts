@@ -61,7 +61,6 @@ export type MdResult = { status: number; body: string; location?: string };
 
 function notFoundMd(url: string): string {
   return [
-    frontMatter({ title: "404 - העמוד לא נמצא", url, status: "404" }),
     "# 404 - העמוד לא נמצא (Page not found)",
     "",
     `The page ${echoText(url, 200)} does not exist on ${site.brand}.`,
