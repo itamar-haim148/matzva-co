@@ -10,6 +10,10 @@ import SiteWide from "@/components/SiteWide";
 import { ShabbatGate } from "@/components/ShabbatGate";
 import { GATE_BUILD_ENABLED, prepaintScript } from "@/lib/shabbat";
 import { SEARCH_DOCS, SEARCH_INSTRUCTIONS, searchEndpoint } from "@/lib/search";
+import { fitDescription, fitTitle } from "@/lib/meta-fit";
+
+/** Home/default description fitted to 140-155 chars (brand and phone are the only additions). */
+const HOME_DESCRIPTION = fitDescription(site.shortDescription, [], 140, 155, [site.brand, `טל' ${site.phone.display}`]);
 
 const heebo = Heebo({
   subsets: ["hebrew", "latin"],
@@ -20,17 +24,17 @@ const heebo = Heebo({
 export const metadata: Metadata = {
   metadataBase: new URL(site.domain),
   title: {
-    default: `${site.brand} | ${site.tagline}`,
+    default: fitTitle(`${site.brand} | ${site.tagline}`),
     template: `%s | ${site.brand}`,
   },
-  description: site.shortDescription,
+  description: HOME_DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: site.locale,
     siteName: site.brand,
-    title: `${site.brand} | ${site.tagline}`,
-    description: site.shortDescription,
+    title: fitTitle(`${site.brand} | ${site.tagline}`),
+    description: HOME_DESCRIPTION,
     url: site.domain,
     images: [{ url: "/og.svg", width: 1200, height: 630, alt: site.brand }],
   },

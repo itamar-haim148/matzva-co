@@ -6,7 +6,7 @@ import { mcpTools } from "@/lib/agent-api";
 
 export const metadata: Metadata = {
   title: "API ו-MCP למפתחים ולסוכני AI",
-  description: `${site.brand} API: ממשק JSON ציבורי לקריאה בלבד, חיפוש באתר, שרת MCP וסוכן A2A עבור סוכני AI. ללא הרשמה.`,
+  description: "מצבה יהודית API: ממשק JSON ציבורי לקריאה בלבד, חיפוש באתר, שרת MCP וסוכן A2A עבור סוכני AI. ללא הרשמה, עם מפרט OpenAPI ותיעוד מלא לשילוב באפליקציות.",
   alternates: { canonical: "/developers" },
 };
 

@@ -9,7 +9,7 @@ import { pricingFaq } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "מחירון מצבות בירושלים והסביבה",
-  description: `מחירון מצבות — מחירי "החל מ-" לפי סוג המצבה, בשקיפות מלאה. הצעת מחיר מדויקת בפנייה. ${site.brand}.`,
+  description: "מחירון מצבות: מחירי \"החל מ-\" לפי סוג המצבה, בשקיפות מלאה. הצעת מחיר מדויקת בפנייה, עם ליווי אישי עד הקמת המצבה. מצבה יהודית, טל' 072-3311061.",
   alternates: { canonical: "/pricing" },
 };
 

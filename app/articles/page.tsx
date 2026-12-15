@@ -8,7 +8,7 @@ import CtaBand from "@/components/CtaBand";
 
 export const metadata: Metadata = {
   title: "מאמרים ומדריכים על מצבות",
-  description: `מדריכים, מידע והלכה על הקמת מצבות בירושלים והסביבה. ${site.brand}.`,
+  description: "מדריכים, מידע והלכה על הקמת מצבות בירושלים והסביבה: סוגי מצבות, מחירים, נוסח הכיתוב ומועד ההקמה לפי ההלכה. מאמרים מבית מצבה יהודית, עם ליווי אישי.",
   alternates: { canonical: "/articles" },
 };
 

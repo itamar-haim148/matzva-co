@@ -14,6 +14,7 @@ import Faq from "@/components/Faq";
 import CtaBand from "@/components/CtaBand";
 import JsonLd from "@/components/JsonLd";
 import { serviceSchema } from "@/lib/schema";
+import { fitMeta } from "@/lib/seo-meta";
 
 type Params = { service: string };
 
@@ -29,11 +30,10 @@ export async function generateMetadata({
   const { service } = await params;
   const s = serviceBySlug(service);
   if (!s) return {};
-  const title = `${s.name} בירושלים והסביבה`;
-  const description = `${s.short} ${s.intro} ${site.brand}.`.slice(0, 155);
+  const { title, description } = fitMeta(`${s.name} בירושלים והסביבה`, `${s.short} ${s.intro}`);
   const url = `/services/${s.slug}`;
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: "website" },

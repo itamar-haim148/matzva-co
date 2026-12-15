@@ -16,6 +16,7 @@
 .logo {
   display: inline-flex;
   align-items: center;
+  min-height: 48px;
   gap: 10px;
   text-decoration: none;
   color: var(--ink);

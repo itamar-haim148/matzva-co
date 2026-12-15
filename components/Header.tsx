@@ -20,6 +20,8 @@ export default function Header() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo.svg"
+            width={680}
+            height={250}
             alt={`${site.brand} — מצבות בירושלים והסביבה`}
             className={styles.logoImg}
           />

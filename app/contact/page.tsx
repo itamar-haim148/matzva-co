@@ -10,7 +10,7 @@ import { contactFaq } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "צור קשר",
-  description: `יצירת קשר עם ${site.brand} — הקמת מצבות בירושלים והסביבה. טלפון ${site.phone.display}, וואטסאפ ${site.whatsapp.display}.`,
+  description: "יצירת קשר עם מצבה יהודית, הקמת מצבות בירושלים והסביבה על פי ההלכה. טלפון 072-3311061, וואטסאפ 054-6272421, או השאירו פרטים בטופס ונחזור אליכם בהקדם.",
   alternates: { canonical: "/contact" },
 };
 

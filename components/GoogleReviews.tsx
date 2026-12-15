@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import styles from "./GoogleReviews.module.css";
 import { site } from "@/site.config";
 
@@ -21,7 +22,7 @@ type PlaceResult = {
  * Renders nothing unless GOOGLE_PLACES_API_KEY + site.googlePlaceId are set.
  * (Never fabricates testimonials.)
  */
-export default async function GoogleReviews() {
+export default async function GoogleReviews({ render = (list) => list }: { render?: (list: ReactNode) => ReactNode } = {}) {
   const key = process.env.GOOGLE_PLACES_API_KEY;
   const placeId = site.googlePlaceId;
   if (!key || !placeId) return null;
@@ -41,7 +42,7 @@ export default async function GoogleReviews() {
 
   const stars = (n: number) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 
-  return (
+  return render(
     <div className={styles.wrap}>
       {data?.rating && (
         <p className={styles.summary}>

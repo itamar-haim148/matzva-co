@@ -161,16 +161,20 @@ export default function Home() {
         </div>
       </section>
 
-      {/* REVIEWS (real Google reviews — shows when configured) */}
-      <section className={styles.section}>
-        <div className="container">
-          <div className={styles.sectionHead}>
-            <h2>המלצות</h2>
-            <p>מה אומרים עלינו לקוחות — המלצות אמיתיות מתוך Google.</p>
-          </div>
-          <GoogleReviews />
-        </div>
-      </section>
+      {/* REVIEWS (real Google reviews): the whole section renders only when reviews load. */}
+      <GoogleReviews
+        render={(list) => (
+          <section className={styles.section}>
+            <div className="container">
+              <div className={styles.sectionHead}>
+                <h2>המלצות</h2>
+                <p>מה אומרים עלינו לקוחות — המלצות אמיתיות מתוך Google.</p>
+              </div>
+              {list}
+            </div>
+          </section>
+        )}
+      />
 
       {/* LEAD SECTION A */}
       <LeadSection

@@ -12,6 +12,7 @@ import Faq from "@/components/Faq";
 import CtaBand from "@/components/CtaBand";
 import JsonLd from "@/components/JsonLd";
 import { localBusiness } from "@/lib/schema";
+import { fitMeta } from "@/lib/seo-meta";
 
 type Params = { city: string };
 
@@ -27,11 +28,13 @@ export async function generateMetadata({
   const { city } = await params;
   const ct = cityBySlug(city);
   if (!ct) return {};
-  const title = `מצבות ${ct.inForm} — הקמת מצבה ${ct.inForm}`;
-  const description = `הקמת מצבות ${ct.inForm} בעבודת אמן ועל פי ההלכה. כל סוגי המצבות, ליווי אישי והצעת מחיר שקופה. ${site.brand}.`;
+  const { title, description } = fitMeta(
+    `מצבות ${ct.inForm} — הקמת מצבה ${ct.inForm}`,
+    `הקמת מצבות ${ct.inForm} בעבודת אמן ועל פי ההלכה. כל סוגי המצבות, ליווי אישי והצעת מחיר שקופה. ${site.brand}.`,
+  );
   const url = `/areas/${ct.slug}`;
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: "website" },

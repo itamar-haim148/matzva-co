@@ -12,7 +12,7 @@ import { breadcrumbs, localBusiness } from "@/lib/schema";
 
 export const metadata: Metadata = {
   title: "אודות — הקמת מצבות בירושלים והסביבה",
-  description: `מי אנחנו: ${site.brand} מקימה מצבות בירושלים ובכל יישובי הסביבה, על פי ההלכה והמסורת היהודית, עם ליווי אישי ושקיפות מלאה במחיר.`,
+  description: "מי אנחנו: מצבה יהודית מקימה מצבות בירושלים ובכל יישובי הסביבה, על פי ההלכה והמסורת היהודית, עם ליווי אישי ושקיפות מלאה במחיר. טל' 072-3311061.",
   alternates: { canonical: "/about" },
 };
 

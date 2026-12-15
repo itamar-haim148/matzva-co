@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { submitLead, type LeadState } from "@/app/actions";
@@ -14,6 +14,8 @@ const initial: LeadState = { ok: false, message: "" };
 export default function LeadForm({ heading }: { heading?: string }) {
   const [state, formAction, pending] = useActionState(submitLead, initial);
   const pathname = usePathname();
+  // Unique per instance: the form can render more than once on a page (ids must not repeat).
+  const uid = useId();
   const siteKey = site.turnstileSiteKey;
   const [closedMsg, setClosedMsg] = useState("");
   // Shabbat / Yom Tov: the client gate hides the form; never submit while closed.
@@ -60,65 +62,65 @@ export default function LeadForm({ heading }: { heading?: string }) {
         />
 
         <div className={styles.field}>
-          <label htmlFor="lf-name">שם מלא</label>
+          <label htmlFor={`${uid}-lf-name`}>שם מלא</label>
           <input
-            id="lf-name"
+            id={`${uid}-lf-name`}
             name="name"
             type="text"
             autoComplete="name"
             required
             aria-invalid={!!state.errors?.name}
-            aria-describedby={state.errors?.name ? "err-name" : undefined}
+            aria-describedby={state.errors?.name ? `${uid}-err-name` : undefined}
           />
           {state.errors?.name && (
-            <span id="err-name" className={styles.err}>
+            <span id={`${uid}-err-name`} className={styles.err}>
               {state.errors.name}
             </span>
           )}
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="lf-phone">טלפון</label>
+          <label htmlFor={`${uid}-lf-phone`}>טלפון</label>
           <input
-            id="lf-phone"
+            id={`${uid}-lf-phone`}
             name="phone"
             type="tel"
             inputMode="tel"
             autoComplete="tel"
             required
             aria-invalid={!!state.errors?.phone}
-            aria-describedby={state.errors?.phone ? "err-phone" : undefined}
+            aria-describedby={state.errors?.phone ? `${uid}-err-phone` : undefined}
           />
           {state.errors?.phone && (
-            <span id="err-phone" className={styles.err}>
+            <span id={`${uid}-err-phone`} className={styles.err}>
               {state.errors.phone}
             </span>
           )}
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="lf-address">יישוב / כתובת</label>
+          <label htmlFor={`${uid}-lf-address`}>יישוב / כתובת</label>
           <input
-            id="lf-address"
+            id={`${uid}-lf-address`}
             name="address"
             type="text"
             autoComplete="address-level2"
             required
             aria-invalid={!!state.errors?.address}
-            aria-describedby={state.errors?.address ? "err-address" : undefined}
+            aria-describedby={state.errors?.address ? `${uid}-err-address` : undefined}
           />
           {state.errors?.address && (
-            <span id="err-address" className={styles.err}>
+            <span id={`${uid}-err-address`} className={styles.err}>
               {state.errors.address}
             </span>
           )}
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="lf-notes">
+          <label htmlFor={`${uid}-lf-notes`}>
             פרטים נוספים / בית עלמין / הערות (אופציונלי)
           </label>
-          <textarea id="lf-notes" name="notes" rows={3} />
+          <textarea id={`${uid}-lf-notes`} name="notes" rows={3} />
         </div>
 
         {siteKey && (

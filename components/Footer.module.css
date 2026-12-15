@@ -40,6 +40,13 @@
 .link {
   color: #cfd9de;
   text-decoration: none;
+  /* 48px tap target; the list gap shrinks to keep the column height close. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}
+.list {
+  gap: 0;
 }
 .link:hover {
   color: #fff;

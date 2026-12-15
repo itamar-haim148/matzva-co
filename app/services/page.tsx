@@ -8,7 +8,7 @@ import CtaBand from "@/components/CtaBand";
 
 export const metadata: Metadata = {
   title: "סוגי מצבות — מצבות בירושלים והסביבה",
-  description: `כל סוגי המצבות שאנו מקימים בירושלים ובסביבה: יחיד, זוגית, משפחתית, סנהדרין, גרניט, אבן ועוד. ${site.brand}.`,
+  description: "כל סוגי המצבות שאנו מקימים בירושלים ובסביבה: יחיד, זוגית, משפחתית, סנהדרין, גרניט, אבן ועוד. עבודת אמן על פי ההלכה, ליווי אישי והצעת מחיר שקופה.",
   alternates: { canonical: "/services" },
 };
 

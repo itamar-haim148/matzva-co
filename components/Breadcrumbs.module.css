@@ -20,6 +20,9 @@
 .link {
   color: var(--primary);
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
 }
 .link:hover {
   text-decoration: underline;

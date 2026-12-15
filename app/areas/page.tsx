@@ -8,7 +8,7 @@ import CtaBand from "@/components/CtaBand";
 
 export const metadata: Metadata = {
   title: "אזורי שירות — מצבות בירושלים והסביבה",
-  description: `הקמת מצבות בירושלים ובכל יישובי הסביבה ברדיוס של עד כ-${site.serviceRadiusKm} ק"מ: בית שמש, גוש עציון, מבשרת ציון ועוד. ${site.brand}.`,
+  description: "הקמת מצבות בירושלים ובכל יישובי הסביבה ברדיוס של עד כ-30 ק\"מ: בית שמש, גוש עציון, מבשרת ציון ועוד. ליווי אישי והצעת מחיר שקופה. מצבה יהודית.",
   alternates: { canonical: "/areas" },
 };
 

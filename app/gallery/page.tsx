@@ -10,7 +10,7 @@ import { galleryCategories, galleryByCat } from "@/data/gallery";
 
 export const metadata: Metadata = {
   title: "גלריית מצבות — דוגמאות עבודה",
-  description: `גלריית מצבות לדוגמה — מצבות אבן, גרניט, זוגיות ומעוצבות שהוקמו בירושלים והסביבה. ${site.brand}.`,
+  description: "גלריית מצבות לדוגמה: מצבות אבן, גרניט, זוגיות ומעוצבות שהוקמו בירושלים והסביבה, בעבודת אמן ועל פי ההלכה. לייעוץ והצעת מחיר התקשרו: 072-3311061.",
   alternates: { canonical: "/gallery" },
 };
 

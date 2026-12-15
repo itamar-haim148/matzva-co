@@ -7,6 +7,7 @@ import { getAllArticles, getArticle } from "@/lib/articles";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import LeadSection from "@/components/LeadSection";
 import JsonLd from "@/components/JsonLd";
+import { fitMeta } from "@/lib/seo-meta";
 
 type Params = { slug: string };
 
@@ -22,13 +23,14 @@ export async function generateMetadata({
   const { slug } = await params;
   const a = getArticle(slug);
   if (!a) return {};
+  const { title, description } = fitMeta(a.title, a.description, a.content.slice(0, 4000));
   return {
-    title: a.title,
-    description: a.description,
+    title: { absolute: title },
+    description,
     alternates: { canonical: `/articles/${a.slug}` },
     openGraph: {
-      title: a.title,
-      description: a.description,
+      title,
+      description,
       type: "article",
       url: `/articles/${a.slug}`,
     },

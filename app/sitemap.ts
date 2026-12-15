@@ -18,8 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/contact",
     "/about",
     "/developers",
-    "/accessibility",
-    "/terms",
+    // /accessibility and /terms are noindex, so they stay out of the sitemap.
   ].map((p) => ({
     url: `${base}${p}`,
     lastModified: now,

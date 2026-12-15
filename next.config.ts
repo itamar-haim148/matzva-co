@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Inline the (small) CSS into the HTML: removes the render-blocking stylesheet round trips.
   experimental: { inlineCss: true },
+  // Gallery photos are served pre-sized (scripts/gallery-variants.mjs) instead of the on-demand optimizer.
+  images: { loader: "custom", loaderFile: "./lib/image-loader.ts" },
   async rewrites() {
     return {
       beforeFiles: [

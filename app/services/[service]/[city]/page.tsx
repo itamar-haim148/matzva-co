@@ -28,6 +28,7 @@ import Faq from "@/components/Faq";
 import CtaBand from "@/components/CtaBand";
 import JsonLd from "@/components/JsonLd";
 import { serviceSchema, localBusiness } from "@/lib/schema";
+import { fitMeta } from "@/lib/seo-meta";
 
 type Params = { service: string; city: string };
 
@@ -46,11 +47,14 @@ export async function generateMetadata({
   const s = serviceBySlug(service);
   const ct = cityBySlug(city);
   if (!s || !ct) return {};
-  const title = `${s.name} ${ct.inForm} | הקמת מצבות`;
-  const description = `הקמת ${s.name} ${ct.inForm} בעבודת אמן ועל פי ההלכה. ליווי אישי, הצעת מחיר שקופה וגימור מוקפד. ${site.brand} — מצבות בירושלים והסביבה.`;
+  const { title, description } = fitMeta(
+    `${s.name} ${ct.inForm} | הקמת מצבות`,
+    `הקמת ${s.name} ${ct.inForm} בעבודת אמן ועל פי ההלכה. ליווי אישי, הצעת מחיר שקופה וגימור מוקפד. ${site.brand} — מצבות בירושלים והסביבה.`,
+    `${s.short} ${s.intro}`,
+  );
   const url = `/services/${s.slug}/${ct.slug}`;
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: "website" },
