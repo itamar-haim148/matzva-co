@@ -8,22 +8,22 @@ const ID_KEY = "partial-lead-id";
 const SKIP = new Set(["name", "phone", "company", "source_path", "cf-turnstile-response"]);
 let fallbackId = "";
 
-/** One id per tab session, so every form and page updates the same partial lead. */
+/** The server issues one id per tab session, so every form and page updates the same partial lead. "" until then. */
 function partialId(): string {
   try {
-    const saved = sessionStorage.getItem(ID_KEY);
-    if (saved) return saved;
+    return sessionStorage.getItem(ID_KEY) || fallbackId;
   } catch {
-    /* storage unavailable */
+    return fallbackId;
   }
-  const id = fallbackId || crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function saveId(id: string) {
   fallbackId = id;
   try {
     sessionStorage.setItem(ID_KEY, id);
   } catch {
     /* storage unavailable */
   }
-  return id;
 }
 
 /**
@@ -36,6 +36,9 @@ export function usePartialLead() {
   const lastBody = useRef("");
   const lastContact = useRef("");
   const stopped = useRef(false);
+  const inflight = useRef(false);
+
+  const sendRef = useRef<(beacon: boolean) => void>(() => {});
 
   const send = useCallback((beacon: boolean) => {
     clearTimeout(timer.current);
@@ -47,19 +50,34 @@ export function usePartialLead() {
         .map(([k, x]) => [k, x.slice(0, 2000)])
         .filter(([k]) => !k.startsWith("$")),
     );
+    // Until the first answer brings the id, a second request would open a second draft: wait for it.
+    if (inflight.current && !partialId()) {
+      if (!beacon) timer.current = setTimeout(() => sendRef.current(false), 500);
+      return;
+    }
     const body = JSON.stringify({ id: partialId(), name: v.name, phone: v.phone, fields, page: location.pathname, company: v.company ?? "" });
     if (body === lastBody.current) return;
     lastBody.current = body;
     lastContact.current = `${v.name}|${v.phone}`;
     try {
       if (beacon && navigator.sendBeacon("/api/lead/partial", new Blob([body], { type: "application/json" }))) return;
-      void fetch("/api/lead/partial", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+      inflight.current = true;
+      void fetch("/api/lead/partial", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { id?: unknown } | null) => {
+          if (typeof j?.id === "string") saveId(j.id);
+        })
+        .catch(() => {})
+        .finally(() => {
+          inflight.current = false;
+        });
     } catch {
       /* never surface to the visitor */
     }
   }, []);
 
   useEffect(() => {
+    sendRef.current = send;
     const onHide = () => send(true);
     window.addEventListener("pagehide", onHide);
     return () => {

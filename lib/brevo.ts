@@ -7,6 +7,7 @@ export async function sendBrevo(subject: string, htmlContent: string): Promise<b
   try {
     const res = await fetch(process.env.BREVO_API_URL || "https://api.brevo.com/v3/smtp/email", {
       method: "POST",
+      signal: AbortSignal.timeout(10_000),
       headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
         sender: { email: from, name: "מצבה יהודית — לידים" },

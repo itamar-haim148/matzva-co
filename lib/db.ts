@@ -45,6 +45,10 @@ export async function ensureSchema(p: Pool) {
       created_at timestamptz not null default now()
     )
   `);
+  await p.query("alter table partial_leads add column if not exists updated_at timestamptz not null default now()");
+  // No policies: only the owning role (this app) can read the rows, whatever else gets access to the schema.
+  await p.query("alter table leads enable row level security");
+  await p.query("alter table partial_leads enable row level security");
   ensured = true;
 }
 

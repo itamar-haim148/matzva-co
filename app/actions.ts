@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { insertLead } from "@/lib/db";
 import { sendBrevo } from "@/lib/brevo";
 import { completePartial } from "@/lib/partial-leads";
+import { oneLine } from "@/lib/partial-shared";
 import { SHABBAT_CLOSED_MSG_HE, shabbatWindow } from "@/lib/shabbat";
 
 export type LeadState = {
@@ -45,7 +46,7 @@ function notifyBrevo(rec: {
   source_path?: string | null;
 }) {
   return sendBrevo(
-    `ליד חדש מהאתר: ${rec.name}`,
+    oneLine(`ליד חדש מהאתר: ${rec.name}`),
     `<div dir="rtl" style="font-family:Arial,sans-serif">
           <h2>ליד חדש מהאתר</h2>
           <p><b>שם:</b> ${esc(rec.name)}</p>
@@ -83,8 +84,8 @@ export async function submitLead(
     return { ok: false, message: "אימות אנושי נכשל. נסו שוב או חייגו אלינו." };
   }
 
-  const name = (formData.get("name") as string)?.trim() ?? "";
-  const phone = (formData.get("phone") as string)?.trim() ?? "";
+  const name = oneLine((formData.get("name") as string) ?? "");
+  const phone = oneLine((formData.get("phone") as string) ?? "");
   const address = (formData.get("address") as string)?.trim() ?? "";
   const notes = ((formData.get("notes") as string) ?? "").trim().slice(0, 1000);
 

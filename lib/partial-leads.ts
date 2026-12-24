@@ -1,6 +1,7 @@
 import { sendBrevo } from "./brevo";
 import { ensureSchema, getPool } from "./db";
-import { PARTIAL_ID, normalizePhone } from "./partial-shared";
+import { hasRoom, take } from "./partial-guard";
+import { PARTIAL_ID, normalizePhone, oneLine } from "./partial-shared";
 import { shabbatWindow } from "./shabbat";
 
 /**
@@ -11,6 +12,7 @@ export type PartialInput = { id: string; name: string; phone: string; fields: Re
 type Row = PartialInput & { attempts: number; created_at: Date };
 
 const MAX_ATTEMPTS = 3;
+const MAILS_PER_HOUR = 20;
 const phoneKey = (phone: string) => normalizePhone(phone).replace(/^\+?972/, "0");
 /* The same normalisation in SQL, applied to completed leads. */
 const COMPLETED = `select 1 from leads where regexp_replace(regexp_replace(phone, '[^0-9+]', '', 'g'), '^[+]?972', '0') = $1 and created_at > now() - interval '24 hours'`;
@@ -53,7 +55,7 @@ const esc = (v: string) =>
   v.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 function email(r: Row): { subject: string; html: string } {
-  const name = r.name.replace(/\s+/g, " ");
+  const name = oneLine(r.name);
   const phone = normalizePhone(r.phone);
   const intl = `972${phone.replace(/^\+?972|^0/, "")}`;
   const rows: [string, string][] = [
@@ -66,7 +68,7 @@ function email(r: Row): { subject: string; html: string } {
       .map(([k, v]): [string, string] => [LABELS[k] ?? k, v]),
   ];
   return {
-    subject: `ליד שלא הושלם באתר מצבה יהודית – ${name} ${r.phone}`,
+    subject: `ליד שלא הושלם באתר מצבה יהודית – ${name} ${oneLine(r.phone)}`,
     html: `<div dir="rtl" style="font-family:Arial,sans-serif"><h2>ליד שלא הושלם באתר מצבה יהודית</h2><p>המבקר/ת מילא/ה שם וטלפון אך לא שלח/ה את הטופס.</p><table cellpadding="6">${rows
       .map(([k, v]) => `<tr><th align="right">${esc(k)}</th><td>${esc(v)}</td></tr>`)
       .join("")}</table><p><a href="tel:${esc(phone)}">חיוג</a> · <a href="https://wa.me/${esc(intl)}">וואטסאפ</a></p></div>`,
@@ -75,27 +77,46 @@ function email(r: Row): { subject: string; html: string } {
 
 /** Emails the owner about every due draft. Waits out Shabbat / Yom Tov. */
 export async function sweepPartials(): Promise<void> {
-  if (shabbatWindow()) return;
   const pool = await db();
   if (!pool) return;
+  const set = (id: string, sql: string) => pool.query(`update partial_leads set ${sql}, updated_at = now() where id = $1`, [id]);
+  // Housekeeping runs before every gate, so a closed gate never piles up old drafts to be mailed later.
   await pool.query("delete from partial_leads where created_at < now() - interval '7 days'");
-  // Claiming by status flip: two processes can never send the same draft.
-  const { rows } = await pool.query<Row & { phone_key: string }>(
-    `update partial_leads set status = 'sent' where id in
-       (select id from partial_leads where status = 'partial' and due_at <= now() limit 25 for update skip locked)
-     returning *`,
-  );
-  for (const r of rows) {
-    if ((await pool.query(COMPLETED, [r.phone_key])).rowCount) {
-      await pool.query("update partial_leads set status = 'done' where id = $1", [r.id]);
-      continue;
-    }
-    const { subject, html } = email(r);
-    if (!(await sendBrevo(subject, html)) && r.attempts + 1 < MAX_ATTEMPTS) {
-      await pool.query(
-        "update partial_leads set status = 'partial', attempts = attempts + 1, due_at = now() + interval '5 minutes' where id = $1",
-        [r.id],
+  await pool.query("update partial_leads set status = 'done' where status = 'partial' and due_at < now() - interval '24 hours'");
+  // A crash between claim and send leaves a row in "sending": give it back.
+  await pool.query("update partial_leads set status = 'partial' where status = 'sending' and updated_at < now() - interval '10 minutes'");
+  const closed = shabbatWindow();
+  if (closed) {
+    // Due drafts move to the end of the closure, so a long one does not make them "overdue".
+    await pool.query("update partial_leads set due_at = to_timestamp($1) where status = 'partial' and due_at <= now()", [closed[1] + 60]);
+    return;
+  }
+  if (process.env.PARTIAL_LEADS === "0" || !process.env.BREVO_API_KEY) return;
+  const due = await pool.query<{ id: string }>("select id from partial_leads where status = 'partial' and due_at <= now() order by due_at limit 25");
+  for (const { id } of due.rows) {
+    if (!hasRoom("mail:partial", MAILS_PER_HOUR)) break; // waits for the next hour, no attempt used
+    try {
+      // Claiming by status flip: two processes can never send the same draft.
+      const claim = await pool.query<Row & { phone_key: string }>(
+        "update partial_leads set status = 'sending', updated_at = now() where id = $1 and status = 'partial' returning *",
+        [id],
       );
+      const r = claim.rows[0];
+      if (!r) continue;
+      const handled =
+        (await pool.query(COMPLETED, [r.phone_key])).rowCount ||
+        (await pool.query("select 1 from partial_leads where status = 'sent' and phone_key = $1 and updated_at > now() - interval '24 hours'", [r.phone_key])).rowCount;
+      if (handled) {
+        await set(id, "status = 'done'");
+        continue;
+      }
+      take("mail:partial", MAILS_PER_HOUR);
+      const { subject, html } = email(r);
+      if (await sendBrevo(subject, html)) await set(id, "status = 'sent'");
+      else if (r.attempts + 1 >= MAX_ATTEMPTS) await set(id, "status = 'failed'");
+      else await set(id, "status = 'partial', attempts = attempts + 1, due_at = now() + interval '5 minutes'");
+    } catch (err) {
+      console.error("[partial] sweep failed", (err as Error).message); // a row left in "sending" is reclaimed
     }
   }
 }

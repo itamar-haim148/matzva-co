@@ -1,4 +1,5 @@
-import { PARTIAL_ID, validContact } from "@/lib/partial-shared";
+import { oneLine, validContact } from "@/lib/partial-shared";
+import { clientIp, isIssuedId, issueId, take } from "@/lib/partial-guard";
 import { upsertPartial } from "@/lib/partial-leads";
 import { readCapped } from "@/lib/read-capped";
 import { SHABBAT_CLOSED_MSG_HE, shabbatWindow } from "@/lib/shabbat";
@@ -6,28 +7,11 @@ import { SHABBAT_CLOSED_MSG_HE, shabbatWindow } from "@/lib/shabbat";
 export const runtime = "nodejs";
 
 const MAX_BODY = 16_384;
-const WINDOW_MS = 10 * 60_000;
-const MAX_HITS = 40;
-const hits = new Map<string, number[]>();
-
-function rateLimited(req: Request): boolean {
-  const ip =
-    req.headers.get("cf-connecting-ip")?.trim() ||
-    req.headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean).at(-1) ||
-    "unknown";
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < WINDOW_MS)) hits.delete(k);
-  return recent.length > MAX_HITS;
-}
-
 /** Same-origin only: a browser cross-site POST carries a foreign Origin / Sec-Fetch-Site: cross-site. */
 function crossOrigin(req: Request): boolean {
   if (req.headers.get("sec-fetch-site") === "cross-site") return true;
   const origin = req.headers.get("origin");
-  if (!origin || origin === "null") return origin === "null";
+  if (!origin || origin === "null") return true; // browsers always send Origin on a POST
   const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").split(",")[0].trim().toLowerCase();
   try {
     return new URL(origin).host.toLowerCase() !== host;
@@ -54,7 +38,8 @@ export async function POST(req: Request) {
   if (process.env.PARTIAL_LEADS === "0") return reply(200);
   if (crossOrigin(req)) return reply(403);
   if (!(req.headers.get("content-type") ?? "").includes("application/json")) return reply(415);
-  if (rateLimited(req)) return reply(429);
+  const ip = clientIp(req.headers);
+  if (!take(`partial:${ip}`, 40, 600_000)) return reply(429);
 
   let data: Record<string, unknown>;
   try {
@@ -66,21 +51,26 @@ export async function POST(req: Request) {
     return reply(400);
   }
 
-  const { id, name, phone, page, company } = data;
+  const { name, phone, page, company } = data;
   const fields = flatStrings(data.fields);
   if (
     company ||
-    typeof id !== "string" || !PARTIAL_ID.test(id) ||
     typeof name !== "string" || typeof phone !== "string" || phone.length > 30 || !validContact(name, phone) ||
     !fields
   )
     return reply(400);
 
+  // Ids are issued here: an unknown one counts as a new draft, three an hour per address.
+  let id = isIssuedId(data.id) ? data.id : "";
+  if (!id) {
+    if (!take(`draft:${ip}`, 3)) return reply(429);
+    id = issueId();
+  }
   try {
-    await upsertPartial({ id, name: name.trim(), phone: phone.trim(), fields, page: typeof page === "string" ? page.slice(0, 300) : "/" });
+    await upsertPartial({ id, name: oneLine(name), phone: oneLine(phone), fields, page: typeof page === "string" ? page.slice(0, 300) : "/" });
   } catch (err) {
     console.error("[partial] save failed", (err as Error).message);
     return reply(500);
   }
-  return reply(200);
+  return reply(200, { ok: true, id });
 }
