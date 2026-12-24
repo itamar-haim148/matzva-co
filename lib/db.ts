@@ -6,7 +6,7 @@ import { Pool } from "pg";
  */
 let pool: Pool | null | undefined;
 
-function getPool(): Pool | null {
+export function getPool(): Pool | null {
   if (pool !== undefined) return pool;
   const url = process.env.DATABASE_URL;
   pool = url ? new Pool({ connectionString: url, max: 3 }) : null;
@@ -14,7 +14,7 @@ function getPool(): Pool | null {
 }
 
 let ensured = false;
-async function ensureSchema(p: Pool) {
+export async function ensureSchema(p: Pool) {
   if (ensured) return;
   await p.query(`
     create table if not exists leads (
@@ -30,6 +30,21 @@ async function ensureSchema(p: Pool) {
   `);
   // Idempotent column add for pre-existing tables.
   await p.query("alter table leads add column if not exists notes text");
+  // Abandoned-form drafts (mirrors supabase/migrations/0002_partial_leads.sql).
+  await p.query(`
+    create table if not exists partial_leads (
+      id         text primary key,
+      name       text not null,
+      phone      text not null,
+      phone_key  text not null,
+      fields     jsonb not null default '{}',
+      page       text,
+      status     text not null default 'partial',
+      attempts   int not null default 0,
+      due_at     timestamptz not null,
+      created_at timestamptz not null default now()
+    )
+  `);
   ensured = true;
 }
 

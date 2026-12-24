@@ -2,6 +2,8 @@
 
 import { headers } from "next/headers";
 import { insertLead } from "@/lib/db";
+import { sendBrevo } from "@/lib/brevo";
+import { completePartial } from "@/lib/partial-leads";
 import { SHABBAT_CLOSED_MSG_HE, shabbatWindow } from "@/lib/shabbat";
 
 export type LeadState = {
@@ -34,31 +36,17 @@ async function verifyTurnstile(token: string, ip?: string): Promise<boolean> {
 const esc = (s: string) =>
   s.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c] || c));
 
-/** Email the lead via Brevo. No-op if not configured. */
-async function notifyBrevo(rec: {
+/** Email the lead. False when not delivered. */
+function notifyBrevo(rec: {
   name: string;
   phone: string;
   address: string;
   notes?: string | null;
   source_path?: string | null;
 }) {
-  const key = process.env.BREVO_API_KEY;
-  const to = process.env.LEADS_NOTIFY_EMAIL;
-  const from = process.env.BREVO_SENDER_EMAIL;
-  if (!key || !to || !from) return;
-  try {
-    await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: {
-        "api-key": key,
-        "content-type": "application/json",
-        accept: "application/json",
-      },
-      body: JSON.stringify({
-        sender: { email: from, name: "מצבה יהודית — לידים" },
-        to: [{ email: to }],
-        subject: `ליד חדש מהאתר: ${rec.name}`,
-        htmlContent: `<div dir="rtl" style="font-family:Arial,sans-serif">
+  return sendBrevo(
+    `ליד חדש מהאתר: ${rec.name}`,
+    `<div dir="rtl" style="font-family:Arial,sans-serif">
           <h2>ליד חדש מהאתר</h2>
           <p><b>שם:</b> ${esc(rec.name)}</p>
           <p><b>טלפון:</b> ${esc(rec.phone)}</p>
@@ -67,11 +55,7 @@ async function notifyBrevo(rec: {
           <p><b>עמוד מקור:</b> ${esc(rec.source_path || "—")}</p>
           ${process.env.NEXT_PUBLIC_HETER_ISKA_OUTSIDE === "1" ? `<p style="font-size:12px;color:#666">כפוף לתנאי היתר עיסקא ״ברית פנחס״ התלוי בתקנון האתר: <a href="https://matzva.co/terms#heter-iska">https://matzva.co/terms#heter-iska</a></p>` : ""}
         </div>`,
-      }),
-    });
-  } catch (err) {
-    console.error("[LEAD] brevo email failed:", (err as Error).message);
-  }
+  );
 }
 
 export async function submitLead(
@@ -117,8 +101,9 @@ export async function submitLead(
   const sourcePath = (formData.get("source_path") as string) || null;
   const record = { name, phone, address, notes: notes || null, source_path: sourcePath };
 
+  let persisted = false;
   try {
-    const persisted = await insertLead(record);
+    persisted = await insertLead(record);
     if (!persisted) {
       console.info("[LEAD]", { ...record, at: new Date().toISOString() });
     }
@@ -127,7 +112,14 @@ export async function submitLead(
     console.info("[LEAD:fallback]", record);
   }
 
-  await notifyBrevo(record);
+  const sent = await notifyBrevo(record);
+
+  // Cancel the draft once the lead is safely stored or emailed.
+  if (persisted || sent) {
+    await completePartial(String(formData.get("pid") ?? ""), phone).catch((err: unknown) =>
+      console.error("[LEAD] partial cancel failed", (err as Error).message),
+    );
+  }
 
   return {
     ok: true,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { submitLead, type LeadState } from "@/app/actions";
@@ -8,6 +8,7 @@ import { site } from "@/site.config";
 import styles from "./LeadForm.module.css";
 import { HeterIskaLine } from "./HeterIska";
 import { SHABBAT_CLOSED_MSG_HE, clientClosed } from "@/lib/shabbat";
+import { usePartialLead } from "@/lib/use-partial-lead";
 
 const initial: LeadState = { ok: false, message: "" };
 
@@ -18,6 +19,11 @@ export default function LeadForm({ heading }: { heading?: string }) {
   const uid = useId();
   const siteKey = site.turnstileSiteKey;
   const [closedMsg, setClosedMsg] = useState("");
+  const partial = usePartialLead();
+  useEffect(() => {
+    if (state.ok) partial.done();
+    else if (state.message) partial.resume();
+  }, [state, partial]);
   // Shabbat / Yom Tov: the client gate hides the form; never submit while closed.
   const guardedAction = (fd: FormData) => {
     if (clientClosed()) {
@@ -25,6 +31,8 @@ export default function LeadForm({ heading }: { heading?: string }) {
       return;
     }
     setClosedMsg("");
+    fd.set("pid", partial.pid());
+    partial.stop();
     formAction(fd);
   };
 
@@ -49,7 +57,7 @@ export default function LeadForm({ heading }: { heading?: string }) {
       <h2 className={styles.title}>{heading ?? "השאירו פרטים ונחזור אליכם"}</h2>
       <p className={styles.sub}>ליווי אישי, ללא התחייבות.</p>
 
-      <form className={styles.form} action={guardedAction} noValidate>
+      <form className={styles.form} action={guardedAction} noValidate onChange={(e) => partial.update(e.currentTarget)}>
         <input type="hidden" name="source_path" value={pathname ?? ""} />
         {/* honeypot */}
         <input
@@ -97,6 +105,7 @@ export default function LeadForm({ heading }: { heading?: string }) {
             </span>
           )}
         </div>
+        <p className={styles.sub}>הפרטים נשמרים עם הקלדתם כדי שנוכל לחזור אליכם.</p>
 
         <div className={styles.field}>
           <label htmlFor={`${uid}-lf-address`}>יישוב / כתובת</label>
