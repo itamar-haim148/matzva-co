@@ -4,6 +4,8 @@ import { services } from "@/data/services";
 import { cities } from "@/data/cities";
 import { getAllArticles } from "@/lib/articles";
 
+export const revalidate = 600;
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = site.domain;
   const now = new Date();

@@ -4,6 +4,7 @@ import { cities } from "@/data/cities";
 import { getAllArticles } from "@/lib/articles";
 
 export const dynamic = "force-static";
+export const revalidate = 600;
 
 export function GET() {
   const lines: string[] = [];

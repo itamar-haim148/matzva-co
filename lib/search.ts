@@ -3,11 +3,12 @@ import { services } from "@/data/services";
 import { cities } from "@/data/cities";
 import { getAllArticles, getArticle } from "@/lib/articles";
 import { echoText } from "@/lib/echo";
+import { plain } from "@/lib/meta-fit";
 
 /**
  * Site search over the site's own content (articles incl. body text, service
  * types, service areas, key pages). Used by /.well-known/search, /api/v1/search,
- * MCP and A2A. Built once per server process.
+ * MCP and A2A. Built once per server process; scheduled posts are added when their time comes.
  */
 export type SearchDoc = { kind: "article" | "service" | "area" | "page"; title: string; path: string; snippet: string; body: string };
 export type SearchResult = { title: string; url: string; snippet: string; type: SearchDoc["kind"]; score: number };
@@ -34,19 +35,29 @@ const stripMd = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-let cache: SearchDoc[] | null = null;
-export function searchIndex(): SearchDoc[] {
-  if (cache) return cache;
+type IndexedDoc = SearchDoc & { nTitle: string; nBody: string };
+const indexed = (d: SearchDoc): IndexedDoc => ({ ...d, nTitle: norm(d.title), nBody: norm(`${d.snippet} ${d.body}`) });
+
+let cache: IndexedDoc[] | null = null;
+const inIndex = new Set<string>();
+export function searchIndex(): IndexedDoc[] {
+  cache ??= baseDocs().map(indexed);
+  for (const m of getAllArticles()) {
+    if (inIndex.has(m.slug)) continue;
+    const a = getArticle(m.slug);
+    const body = a?.post ? plain([a.post.html, ...a.post.faq.flatMap((f) => [f.q, f.a])].join(" ")) : a ? stripMd(a.content) : m.description;
+    cache.push(indexed({ kind: "article", title: m.title, path: `/articles/${m.slug}`, snippet: m.description, body }));
+    inIndex.add(m.slug);
+  }
+  return cache;
+}
+
+function baseDocs(): SearchDoc[] {
   const docs: SearchDoc[] = [];
   for (const p of STATIC_PAGES) docs.push({ kind: "page", title: p.title, path: p.path, snippet: p.snippet, body: `${p.snippet} ${p.en}` });
   for (const s of services) docs.push({ kind: "service", title: s.name, path: `/services/${s.slug}`, snippet: s.short, body: `${s.short} ${s.intro} ${s.slug}` });
   for (const c of cities)
     docs.push({ kind: "area", title: `מצבות ${c.inForm}`, path: `/areas/${c.slug}`, snippet: `הקמת מצבות ${c.inForm} (${c.name}).`, body: `${c.name} ${c.slug}` });
-  for (const m of getAllArticles()) {
-    const a = getArticle(m.slug);
-    docs.push({ kind: "article", title: m.title, path: `/articles/${m.slug}`, snippet: m.description, body: a ? stripMd(a.content) : m.description });
-  }
-  cache = docs;
   return docs;
 }
 
@@ -68,8 +79,7 @@ export function search(q: string, limit = 10, kind?: SearchDoc["kind"]): { query
   if (!terms.length) return { query: q, total: 0, results: [] };
   const scored = pool
     .map((d) => {
-      const title = norm(d.title);
-      const body = norm(`${d.snippet} ${d.body}`);
+      const { nTitle: title, nBody: body } = d;
       let score = 0;
       let hit = "";
       for (const t of terms) {
